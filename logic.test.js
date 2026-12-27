@@ -1,0 +1,7 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as L from './logic.js';
+const rng = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+// The good barman tries many slides in his head, and has a slightly shaking hand.
+const tryOne = (g, y, a, p) => { const h = { ...g, now: null, guests: g.guests.map((q) => ({ ...q })), rest: [...g.rest], news: [], glasses: 1, done: false }; L.slide(h, y, a, p); while (h.now) L.step(h, 1 / 60); return h.points - g.points - (h.spilt - g.spilt); };
+const play = (k, s, wise) => { const g = L.open(k, rng(s)), r = rng(s + 9); while (!g.done) { let y = 15, a = (r() - 0.5) * 0.4, p = r(); if (wise) { let best = -9; for (let i = 0; i < 260; i++) { const q = [3 + r() * 24, (r() - 0.5) * 0.5, 0.45 + r() * 0.5], v = tryOne(g, ...q); if (v > best) { best = v; [y, a, p] = q; } } p += (r() - 0.5) * 0.02; a += (r() - 0.5) * 0.015; } L.slide(g, y, a, p); let n = 0; while (g.now) { L.step(g, 1 / 120); assert.ok(++n < 4000); } } return L.stars(g); };
+test('a good barman serves everybody, a random one does not', () => { const o = L.BARS.map((_, k) => { let a = 0, b = 0; for (let s = 1; s <= 15; s++) { a += play(k, s, true) > 0; b += play(k, s, false) > 0; } return [a, b]; }); console.log(JSON.stringify(o)); if (process.env.SHOW) return; for (const [a, b] of o) { assert.ok(a >= 10); assert.ok(b <= 4); } });
